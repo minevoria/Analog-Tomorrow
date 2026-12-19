@@ -5,6 +5,10 @@ cd "$(dirname "$0")"
 tools="$PWD/.tools"
 backend="$PWD/SourceCode/backend"
 frontend="$PWD/SourceCode/frontend"
+mkdir -p "$tools"
+if [[ -d "$tools/pgsql/lib" ]]; then
+    export LD_LIBRARY_PATH="$tools/pgsql/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 
 if [[ -x "$tools/jdk/bin/javac" ]]; then
     export JAVA_HOME="$tools/jdk"
@@ -23,18 +27,32 @@ fi
 : "${DB_PASSWORD:?Set DB_PASSWORD for the local PostgreSQL user. See README.md.}"
 export DB_PASSWORD DB_PORT DB_USER
 mode=${1:-start}
+unset api_pid auth_pid browser_schema app_jar
 case "$mode" in
-    start) port=${SERVER_PORT:-8080} ;;
+    start|demo) port=${SERVER_PORT:-8080} ;;
     test)  port=18081 ;;
-    *) echo "Usage: ./dev.sh [start|test]" >&2; exit 2 ;;
+    *) echo "Usage: ./dev.sh [start|demo|test]" >&2; exit 2 ;;
 esac
 
-# Only stop a Java process started by this invocation.
+test_sql() {
+    PGPASSWORD="$test_password" psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "${DB_PORT:-5432}" \
+        -U "${DB_USER:-analog_shop}" -d analog_tomorrow_test -c "$1"
+}
+
+# Only stop services and remove test data created by this invocation.
 cleanup() {
     if [[ -n "${api_pid:-}" ]]; then
         kill "$api_pid" 2>/dev/null || true
         wait "$api_pid" 2>/dev/null || true
     fi
+    if [[ -n "${auth_pid:-}" ]]; then
+        kill -TERM "$auth_pid" 2>/dev/null || true
+        wait "$auth_pid" 2>/dev/null || true
+    fi
+    if [[ -n "${browser_schema:-}" ]]; then
+        test_sql "DROP SCHEMA $browser_schema CASCADE"
+    fi
+    if [[ -n "${app_jar:-}" ]]; then unlink "$app_jar"; fi
 }
 trap cleanup EXIT
 # Without the proxy, Vite can return index.html with HTTP 200 for an API URL.
@@ -46,14 +64,27 @@ catalogue_ready() {
 
 export API_URL="http://127.0.0.1:$port"
 cd "$backend"
+if [[ "$mode" == demo || "$mode" == test ]] && catalogue_ready "$API_URL"; then
+    echo "An API is already running on port $port. Stop it before starting $mode mode." >&2
+    exit 1
+fi
 if [[ "$mode" == test ]] || ! catalogue_ready "$API_URL"; then
     if [[ "$mode" == test ]]; then
+        unset FIREBASE_API_KEY FIREBASE_ADMIN_UID SPRING_DATASOURCE_URL
         ./mvnw -ntp verify
-        export SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:${DB_PORT:-5432}/analog_tomorrow_test"
+        test_password=$DB_PASSWORD
+        schema="browser_${BASHPID}_$RANDOM"
+        test_sql "CREATE SCHEMA $schema"
+        browser_schema=$schema
+        export SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:${DB_PORT:-5432}/analog_tomorrow_test?currentSchema=$schema"
     else
         ./mvnw -ntp -DskipTests package
     fi
-    java -jar target/analog-tomorrow-0.1.0.jar --server.port="$port" &
+    source "$backend/start-auth.sh"
+    # A second Maven build can replace target/*.jar while the live demo is running.
+    app_jar=$(mktemp "$tools/shop-XXXXXXXX.jar")
+    cp target/analog-tomorrow-0.1.0.jar "$app_jar"
+    java -jar "$app_jar" --server.port="$port" &
     api_pid=$!
     for attempt in {1..60}; do
         kill -0 "$api_pid" 2>/dev/null || { echo "API startup failed" >&2; exit 1; }
@@ -63,7 +94,7 @@ if [[ "$mode" == test ]] || ! catalogue_ready "$API_URL"; then
     catalogue_ready "$API_URL" || { echo "No catalogue JSON at $API_URL/api/products" >&2; exit 1; }
 fi
 
-unset DB_PASSWORD SPRING_DATASOURCE_URL
+unset DB_PASSWORD SPRING_DATASOURCE_URL FIREBASE_API_KEY FIREBASE_ADMIN_UID AUTH_EMULATOR_PORT
 cd "$frontend"
 if [[ ! -x node_modules/.bin/vite ]]; then npm ci; fi
 if [[ "$mode" == test ]]; then

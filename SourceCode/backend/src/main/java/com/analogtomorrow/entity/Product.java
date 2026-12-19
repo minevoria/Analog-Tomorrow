@@ -22,6 +22,11 @@ public class Product {
     private boolean archive;
     private int displayOrder;
 
+    public void removeStock(int quantity) {
+        if (quantity <= 0 || quantity > stock) throw new IllegalArgumentException("Invalid quantity.");
+        stock -= quantity;
+    }
+
     public String getId() { return id; }
     public String getName() { return name; }
     public Category getCategory() { return category; }

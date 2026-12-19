@@ -67,7 +67,7 @@ class CatalogueTest {
 
     @Test
     void catalogueDoesNotExposePublicWrites() throws Exception {
-        api.perform(post("/api/products")).andExpect(status().isMethodNotAllowed());
+        api.perform(post("/api/products")).andExpect(status().isForbidden());
     }
 
     @Test
