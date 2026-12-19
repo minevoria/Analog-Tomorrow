@@ -1,5 +1,6 @@
 package com.analogtomorrow.entity;
 
+import com.analogtomorrow.dto.NewProduct;
 import jakarta.persistence.*;
 
 @Entity
@@ -21,6 +22,31 @@ public class Product {
     private String description;
     private boolean archive;
     private int displayOrder;
+    private String imageUrl;
+
+    protected Product() {}
+
+    public Product(String id, NewProduct input, Category category, String imageUrl) {
+        this.id = id;
+        this.name = input.name().strip();
+        this.category = category;
+        this.priceCents = input.price();
+        this.stock = input.stock();
+        this.yearLabel = input.year().strip();
+        this.itemCondition = input.condition().strip();
+        this.detail = input.detail().strip();
+        this.description = input.description().strip();
+        this.archive = input.archive();
+        this.displayOrder = 1000;
+        this.imageUrl = imageUrl;
+    }
+
+    public void setStock(int stock) {
+        if (stock < 0) throw new IllegalArgumentException("Stock cannot be negative.");
+        this.stock = stock;
+    }
+
+    public String getImageUrl() { return imageUrl; }
 
     public void removeStock(int quantity) {
         if (quantity <= 0 || quantity > stock) throw new IllegalArgumentException("Invalid quantity.");

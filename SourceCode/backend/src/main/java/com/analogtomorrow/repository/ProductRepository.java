@@ -16,7 +16,7 @@ public interface ProductRepository extends JpaRepository<Product, String> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Product p where p.id in :ids order by p.id")
-    List<Product> lockForCheckout(Set<String> ids);
+    List<Product> lockByIds(Set<String> ids);
 
     @EntityGraph(attributePaths = "category")
     List<Product> findAllByOrderByDisplayOrderAscIdAsc();

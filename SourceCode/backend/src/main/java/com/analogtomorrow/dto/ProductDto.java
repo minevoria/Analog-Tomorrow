@@ -13,14 +13,15 @@ public record ProductDto(
         String condition,
         String detail,
         String description,
-        boolean archive
+        boolean archive,
+        String imageUrl
 ) {
     public static ProductDto from(Product product) {
         return new ProductDto(
                 product.getId(), product.getName(), product.getCategory().getName(),
                 product.getPriceCents(), product.getStock(), product.getYearLabel(),
                 product.getItemCondition(), product.getDetail(), product.getDescription(),
-                product.isArchive()
+                product.isArchive(), product.getImageUrl()
         );
     }
 }

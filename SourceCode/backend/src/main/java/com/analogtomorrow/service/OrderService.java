@@ -53,7 +53,7 @@ public class OrderService {
         }
 
         // All buyers lock products in the same order. A failed purchase rolls back every line.
-        List<Product> locked = products.lockForCheckout(quantities.keySet());
+        List<Product> locked = products.lockByIds(quantities.keySet());
         if (locked.size() != quantities.size()) {
             throw new ShopException(HttpStatus.CONFLICT, "A product is no longer available. Review your cart.");
         }
