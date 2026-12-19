@@ -3,7 +3,6 @@ import Drawer from '@mui/material/Drawer'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import { ChevronDown, Heart, Menu as MenuIcon, Search, ShoppingBag, UserRound, X } from 'lucide-react'
-import { categories } from './products'
 
 function Logo() {
   return <a href="#home" className="logo"><img src="/sun.svg" width="44" height="39" alt="" />Analog Tomorrow</a>
@@ -25,7 +24,7 @@ export function Header({ shop, page }) {
             Collections <ChevronDown size={15} />
           </button>
           <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-            {categories.map(category => (
+            {shop.categories.map(category => (
               <MenuItem key={category} component="a" href={'#shop?category=' + category}
                 onClick={() => setAnchor(null)}>{category}</MenuItem>
             ))}
@@ -51,7 +50,7 @@ export function Header({ shop, page }) {
           <a href="#orders">Order history</a>
           <a href="#story">Our Story</a>
           <span className="label">Collections</span>
-          {categories.map(category => <a key={category} href={'#shop?category=' + category}>{category}</a>)}
+          {shop.categories.map(category => <a key={category} href={'#shop?category=' + category}>{category}</a>)}
         </div>
       </Drawer>
     </header>

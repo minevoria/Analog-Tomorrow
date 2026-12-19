@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, Plus, Search, ShoppingBag } from 'lucide-react'
-import { categories } from './products'
 import { filterProducts, money } from './store'
 import { Empty, Favorite, Quantity, ShopLink } from './Controls'
 
@@ -139,7 +138,7 @@ export function Catalogue({ shop, filters, updateFilters, searching }) {
         </label>
       </div>
       <div className="categories">
-        {['', ...categories].map(category => (
+        {['', ...shop.categories].map(category => (
           <button key={category} aria-pressed={(filters.category || '') === category}
             onClick={() => change({ category })}>{category || 'All items'}</button>
         ))}

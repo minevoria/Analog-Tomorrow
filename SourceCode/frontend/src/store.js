@@ -30,9 +30,10 @@ export function setQuantity(cart, product, quantity) {
 }
 
 export function cartItems(cart, inventory) {
-  return inventory.filter(p => cart[p.id] > 0).map(p => ({
-    ...p, quantity: cart[p.id],
-  }))
+  // A cart saved on an earlier visit can exceed today's available stock.
+  return inventory
+    .filter(p => p.stock > 0 && Number.isInteger(cart[p.id]) && cart[p.id] > 0)
+    .map(p => ({ ...p, quantity: Math.min(cart[p.id], p.stock) }))
 }
 
 export const total = items => items.reduce((sum, item) => sum + item.price * item.quantity, 0)

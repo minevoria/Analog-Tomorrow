@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { products } from './products'
 import { cartItems, createOrder, remainingInventory, setQuantity } from './store'
 
 const storageKey = 'analog-tomorrow:demo-v1'
@@ -13,13 +12,16 @@ function readDemo() {
   }
 }
 
-export default function useShop() {
+export default function useShop(products) {
   const [data, setData] = useState(readDemo)
   const [temporary, setTemporary] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
-  const { cart, saved, orders } = data
+  const { saved, orders } = data
   const inventory = remainingInventory(products, orders)
-  const items = cartItems(cart, inventory)
+  const categories = [...new Set(products.map(p => p.category)), 'Archive']
+  const items = cartItems(data.cart, inventory)
+  const cart = Object.fromEntries(items.map(item => [item.id, item.quantity]))
+  const cartAdjusted = Object.keys(data.cart).some(id => cart[id] !== data.cart[id])
 
   function update(changes) {
     const next = { ...data, ...changes }
@@ -51,7 +53,7 @@ export default function useShop() {
   }
 
   return {
-    inventory, saved, orders, cart, items, cartOpen, setCartOpen,
+    inventory, categories, saved, orders, cart, items, cartAdjusted, cartOpen, setCartOpen,
     toggleSaved, changeQuantity, add, checkout, temporary,
   }
 }

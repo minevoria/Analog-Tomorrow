@@ -132,3 +132,21 @@ test('all images load locally and pages fit the viewport', async ({ page }) => {
   }
   expect(errors).toEqual([])
 })
+
+test('render live inventory, load detail from the API and recover from an outage', async ({ page }) => {
+  await page.route('**/api/products', route => route.fulfill({ status: 503 }))
+  await page.goto('/#shop')
+  await expect(page.getByRole('alert')).toContainText('unavailable')
+  await expect(page.locator('.product')).toHaveCount(0)
+  await page.unroute('**/api/products')
+  const catalogueResponse = page.waitForResponse('**/api/products')
+  await button(page, 'Try again').click()
+  const products = await (await catalogueResponse).json()
+  await expect(page.locator('.product')).toHaveCount(products.length)
+  expect(products[0].id).toBe('nixie')
+  const detailResponse = page.waitForResponse('**/api/products/nixie')
+  await page.locator('.product').first().getByRole('link').click()
+  const product = await (await detailResponse).json()
+  await expect(page.locator('h1')).toHaveText(product.name)
+  await expect(page.locator('.stock')).toHaveText(product.stock + ' in stock')
+})
