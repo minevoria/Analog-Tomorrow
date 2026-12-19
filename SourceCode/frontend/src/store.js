@@ -14,10 +14,13 @@ export function filterProducts(products, { q = '', category, sort, available }) 
   return matches
 }
 
+// CheckoutRequest and the order_items table allow up to 1,000 units per product.
+export const orderLimit = product => Math.min(product.stock, 1000)
+
 export function setQuantity(cart, product, quantity) {
   const next = { ...cart }
   if (quantity <= 0) delete next[product.id]
-  else if (Number.isInteger(quantity) && quantity <= product.stock) next[product.id] = quantity
+  else if (Number.isInteger(quantity) && quantity <= orderLimit(product)) next[product.id] = quantity
   return next
 }
 
@@ -25,7 +28,7 @@ export function cartItems(cart, inventory) {
   // A cart saved on an earlier visit can exceed today's available stock.
   return inventory
     .filter(p => p.stock > 0 && Number.isInteger(cart[p.id]) && cart[p.id] > 0)
-    .map(p => ({ ...p, quantity: Math.min(cart[p.id], p.stock) }))
+    .map(p => ({ ...p, quantity: Math.min(cart[p.id], orderLimit(p)) }))
 }
 
 export const total = items => items.reduce((sum, item) => sum + item.price * item.quantity, 0)

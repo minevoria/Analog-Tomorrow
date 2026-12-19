@@ -5,7 +5,7 @@ import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
 import { ArrowLeft, ArrowRight, Check, Printer, ReceiptText, ShoppingBag, Trash2, X } from 'lucide-react'
 import { Empty, Quantity, ShopLink } from './Controls'
-import { money, total } from './store'
+import { money, orderLimit, total } from './store'
 
 export function Cart({ shop }) {
   const close = () => shop.setCartOpen(false)
@@ -40,7 +40,7 @@ export function Cart({ shop }) {
                       <strong>{money(item.price * item.quantity)}</strong>
                     </div>
                     <div className="row">
-                      <Quantity value={item.quantity} max={item.stock} name={item.name}
+                      <Quantity value={item.quantity} max={orderLimit(item)} name={item.name}
                         onChange={value => shop.changeQuantity(item, value)} />
                       <button className="icon" aria-label={'Remove ' + item.name} onClick={() => shop.changeQuantity(item, 0)}>
                         <Trash2 size={17} />
@@ -82,6 +82,12 @@ function Summary({ items, amount }) {
   )
 }
 
+function DeliveryField({ maxLength, ...props }) {
+  return <TextField {...props} required slotProps={{ htmlInput: {
+    maxLength, pattern: '.*\\S.*', title: 'Include at least one visible character.',
+  } }} />
+}
+
 export function Checkout({ shop }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -109,12 +115,12 @@ export function Checkout({ shop }) {
         <form onSubmit={submit}>
           <h2>Delivery details</h2>
           <p>Use sample details. We'll save them with this demo order. Nothing will be shipped or charged.</p>
-          <TextField label="Full name" name="fullName" autoComplete="name" required />
+          <DeliveryField label="Full name" name="fullName" autoComplete="name" maxLength={120} />
           <TextField label="Email" value={shop.session.user.email} slotProps={{ input: { readOnly: true } }} />
-          <TextField label="Street address" name="street" autoComplete="street-address" required />
-          <TextField label="City" name="city" autoComplete="address-level2" required />
-          <TextField label="Postal code" name="postalCode" autoComplete="postal-code" required />
-          <TextField label="Country" name="country" autoComplete="country-name" required />
+          <DeliveryField label="Street address" name="street" autoComplete="street-address" maxLength={200} />
+          <DeliveryField label="City" name="city" autoComplete="address-level2" maxLength={100} />
+          <DeliveryField label="Postal code" name="postalCode" autoComplete="postal-code" maxLength={24} />
+          <DeliveryField label="Country" name="country" autoComplete="country-name" maxLength={100} />
           {error && <p role="alert">{error}</p>}
           <button className="button" type="submit" disabled={pending}>
             {pending ? 'Placing order…' : 'Place demo order'} <ArrowRight size={18} />

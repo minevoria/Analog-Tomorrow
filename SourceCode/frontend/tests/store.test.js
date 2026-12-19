@@ -35,6 +35,14 @@ test('only valid quantities can enter the cart and zero removes a line', () => {
   assert.deepEqual(setQuantity({}, { ...product, stock: 0 }, 1), {})
 })
 
+test('large inventories still respect the per-product checkout limit', () => {
+  const product = { id: 'tubes', stock: 5000 }
+  const full = setQuantity({}, product, 1000)
+  assert.deepEqual(full, { tubes: 1000 })
+  assert.deepEqual(setQuantity(full, product, 1001), full)
+  assert.equal(cartItems({ tubes: 2000 }, [product])[0].quantity, 1000)
+})
+
 test('a saved cart respects current stock and drops unavailable products', () => {
   const items = cartItems({ macintosh: 3, thinkpad: 1, discontinued: 2 }, products)
   assert.deepEqual(items.map(p => [p.id, p.quantity]), [['macintosh', 1]])

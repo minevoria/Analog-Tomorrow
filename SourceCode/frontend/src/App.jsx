@@ -99,7 +99,7 @@ function Store({ session, catalogue, route, setRoute }) {
       {shop.temporary && <div role="alert">Browser storage is unavailable. Changes will only last until you reload.</div>}
       {ready && shop.changes.length > 0 && (
         <div className="stock-notice" role="status">
-          Stock has changed since your last visit.
+          We adjusted your cart to the available quantities.
           <button className="link" onClick={() => setCartOpen(true)}>Review cart</button>
         </div>
       )}

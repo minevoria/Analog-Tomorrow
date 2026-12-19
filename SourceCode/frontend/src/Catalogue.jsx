@@ -1,7 +1,7 @@
 import { ProductQuestions } from './Questions'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, Plus, Search, ShoppingBag } from 'lucide-react'
-import { filterProducts, money } from './store'
+import { filterProducts, money, orderLimit } from './store'
 import { Empty, Favorite, Quantity, ShopLink } from './Controls'
 
 function ProductGrid({ items, shop }) {
@@ -9,6 +9,7 @@ function ProductGrid({ items, shop }) {
     <div className="grid">
       {items.map(product => {
         const inCart = shop.cart[product.id] ?? 0
+        const atLimit = inCart >= orderLimit(product)
         return (
           <article key={product.id} className="product">
             <a href={'#product/' + product.id}>
@@ -24,8 +25,8 @@ function ProductGrid({ items, shop }) {
             </a>
             <Favorite product={product} shop={shop} />
             {product.stock > 0 && <button className="icon quick" aria-label={'Add ' + product.name + ' to cart'}
-              title={inCart >= product.stock ? 'All available units in cart' : 'Add to cart'}
-              disabled={inCart >= product.stock} onClick={() => shop.add(product)}><Plus size={20} /></button>}
+              title={atLimit ? 'Maximum quantity in cart' : 'Add to cart'}
+              disabled={atLimit} onClick={() => shop.add(product)}><Plus size={20} /></button>}
           </article>
         )
       })}
@@ -168,7 +169,9 @@ export function Saved({ shop }) {
 export function ProductDetails({ product, shop, asking }) {
   const [quantity, setQuantity] = useState(1)
   const inCart = shop.cart[product.id] ?? 0
-  const max = product.stock - inCart
+  const limit = orderLimit(product)
+  const max = limit - inCart
+  const limitLabel = product.stock > limit ? 'Order limit reached' : 'All units in cart'
   const value = Math.min(max, quantity)
   const related = shop.inventory.filter(p => p.id !== product.id && p.category === product.category)
   return (
@@ -187,11 +190,15 @@ export function ProductDetails({ product, shop, asking }) {
           <strong className="price">{money(product.price)}</strong>
           <p>{product.description}</p>
           <p className="spec">{product.detail}</p>
-          <p className="stock">{product.stock > 0 ? product.stock + ' in stock' : 'Sold out'}{inCart > 0 && ' · ' + inCart + ' in cart'}</p>
+          <p className="stock">
+            {product.stock > 0 ? product.stock + ' in stock' : 'Sold out'}
+            {product.stock > limit && ' · Limit ' + limit + ' per order'}
+            {inCart > 0 && ' · ' + inCart + ' in cart'}
+          </p>
           <div className="buy">
             {max > 0 && <Quantity value={value} max={max} onChange={setQuantity} name={product.name} />}
             <button className="button" disabled={max <= 0} onClick={() => { shop.add(product, value); setQuantity(1) }}>
-              <ShoppingBag size={19} /> {max > 0 ? 'Add to cart' : product.stock ? 'All units in cart' : 'Sold out'}
+              <ShoppingBag size={19} /> {max > 0 ? 'Add to cart' : product.stock ? limitLabel : 'Sold out'}
             </button>
           </div>
         </div>

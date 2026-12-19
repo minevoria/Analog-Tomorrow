@@ -103,6 +103,9 @@ test('create an account during checkout, place an order and reopen private histo
   await expect(page.getByLabel('Email')).toHaveValue(email)
   await button(page, 'Place demo order').click()
   await expect(page.locator('form :invalid').first()).toBeVisible()
+  await page.getByLabel('City').fill('   ')
+  await expect(page.locator('input[name="city"]:invalid')).toBeVisible()
+  await expect(page.getByLabel('Postal code')).toHaveAttribute('maxlength', '24')
   for (const [field, value] of Object.entries({
     'Full name': 'Test Shopper', 'Street address': '1 Test St',
     City: 'Testville', 'Postal code': '12345', Country: 'Testland',
