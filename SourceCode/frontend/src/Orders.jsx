@@ -3,7 +3,7 @@ import { MyQuestions } from './Questions'
 import { Account } from './Account'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
-import { ArrowLeft, ArrowRight, Check, ShoppingBag, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Printer, ReceiptText, ShoppingBag, Trash2, X } from 'lucide-react'
 import { Empty, Quantity, ShopLink } from './Controls'
 import { money, total } from './store'
 
@@ -17,6 +17,15 @@ export function Cart({ shop }) {
           <h2>Your cart</h2>
           <button className="icon" aria-label="Close cart" onClick={close}><X /></button>
         </div>
+        {shop.changes.length > 0 && (
+          <div className="cart-changes">
+            <strong>Updated quantities</strong>
+            {shop.changes.map(change => (
+              <p key={change.id}>{change.name} · {change.before} → {change.after || 'Removed'}</p>
+            ))}
+            <button className="link" onClick={shop.acceptChanges}>Accept changes</button>
+          </div>
+        )}
         {shop.items.length ? (
           <>
             <div className="cart-lines">
@@ -121,7 +130,7 @@ export function Checkout({ shop }) {
   )
 }
 
-function Order({ order }) {
+function Order({ order, receipt = false }) {
   const date = new Date(order.date)
   return (
     <article className="panel">
@@ -130,6 +139,15 @@ function Order({ order }) {
         <time dateTime={order.date}>{date.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>
       </div>
       <Summary items={order.items} amount={order.total} />
+      {receipt ? (
+        <button className="text-link receipt-action" onClick={() => window.print()}>
+          <Printer size={16} /> Print receipt
+        </button>
+      ) : (
+        <a className="text-link receipt-action" href={'#receipt/' + order.id}>
+          <ReceiptText size={16} /> View receipt
+        </a>
+      )}
     </article>
   )
 }
@@ -140,7 +158,7 @@ function Receipt({ order }) {
       <span className="success"><Check size={32} /></span>
       <h1>Order confirmed</h1>
       <p>Your demo purchase is saved to your account. No payment was taken.</p>
-      <Order order={order} />
+      <Order order={order} receipt />
       <div className="row"><ShopLink>Continue shopping</ShopLink><a className="link" href="#orders">Order history</a></div>
     </div>
   )

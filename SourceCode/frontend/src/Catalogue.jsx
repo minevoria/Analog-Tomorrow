@@ -197,8 +197,12 @@ export function ProductDetails({ product, shop, asking }) {
         </div>
       </article>
       <ProductQuestions product={product} shop={shop} asking={asking} />
-      <h2>More in {product.category}</h2>
-      <ProductGrid items={related} shop={shop} />
+      {related.length > 0 && (
+        <>
+          <h2>More in {product.category}</h2>
+          <ProductGrid items={related} shop={shop} />
+        </>
+      )}
     </div>
   )
 }

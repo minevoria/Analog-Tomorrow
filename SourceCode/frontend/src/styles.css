@@ -401,3 +401,29 @@ main p[role="alert"] { color: #922d18; font-weight: 600; }
   .admin-overview { padding: 18px; }
   .account { flex-wrap: wrap; }
 }
+
+/* Stock changes and purchase receipts */
+.stock-notice, .cart-changes { background: #f5e6ce; color: #653916; font-size: 15px; }
+.stock-notice { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 12px 18px; }
+.cart-changes { padding: 18px 24px; max-height: 32vh; overflow: auto; overflow-wrap: anywhere; }
+.cart-changes p { margin: 6px 0; }
+.cart-changes .link { margin-top: 6px; }
+.receipt-action { margin-top: 22px; color: var(--rust); }
+.cart-line strong, .summary-line > span { white-space: nowrap; }
+.cart-line > div, .summary-line > div { min-width: 0; }
+.summary-line > span, .total strong:last-child, .order-title b { font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .cart-line .row:first-child { flex-wrap: wrap; gap: 4px; }
+  .summary-line img { width: 52px; height: 48px; }
+  .product strong { font-size: 14px; }
+}
+@media print {
+  body:has(.receipt) { background: white; color: black; }
+  body:has(.receipt) #root { display: block; min-height: 0; }
+  body:has(.receipt) :is(.site-header, footer, .stock-notice, .receipt-action, .success),
+  .receipt > .row { display: none; }
+  .receipt { width: 100%; padding-block: 12mm; }
+  .receipt::before { content: "Analog Tomorrow"; display: block; margin-bottom: 18px; font: 500 13pt var(--mono); }
+  .receipt .panel { border: 1px solid var(--line); background: transparent; padding: 20px; }
+  .summary-line, .total { break-inside: avoid; }
+}

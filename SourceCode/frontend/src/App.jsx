@@ -35,7 +35,11 @@ function Page({ route, shop, updateFilters }) {
     case 'saved': return <Saved shop={shop} />
     case 'orders': return <Orders shop={shop} />
     case 'checkout': return <Checkout shop={shop} />
-    case 'receipt': return <Orders key={id} shop={shop} receiptId={id} />
+    case 'receipt':
+      if (id && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) {
+        return <Orders key={id} shop={shop} receiptId={id} />
+      }
+      break
     case 'admin':
       return shop.session.user.role === 'ADMIN' ? <Admin shop={shop} tab={filters.tab} />
         : <Empty title="Administrator access required">Only shop administrators can manage products and messages.</Empty>
@@ -74,7 +78,8 @@ function Store({ session, catalogue, route, setRoute }) {
   }, [setCartOpen, setRoute])
 
   useEffect(() => {
-    const heading = document.querySelector('main h1')?.textContent
+    const accountTitle = { orders: 'Order history', receipt: 'Receipt' }[route.page]
+    const heading = document.querySelector('main h1')?.textContent || accountTitle
     document.title = heading && route.page !== 'home' ? heading + ' | Analog Tomorrow' : 'Analog Tomorrow'
   }, [route.page, route.id, products, ready])
 
@@ -92,8 +97,11 @@ function Store({ session, catalogue, route, setRoute }) {
     <>
       <Header shop={shop} page={route.page} />
       {shop.temporary && <div role="alert">Browser storage is unavailable. Changes will only last until you reload.</div>}
-      {products && shop.cartAdjusted && (
-        <p className="wrap" role="status">Stock has changed. Please check the updated quantities in your cart.</p>
+      {ready && shop.changes.length > 0 && (
+        <div className="stock-notice" role="status">
+          Stock has changed since your last visit.
+          <button className="link" onClick={() => setCartOpen(true)}>Review cart</button>
+        </div>
       )}
       <main data-page={ready ? [route.page, route.id].filter(Boolean).join('/') : undefined}>
         {failed ? (

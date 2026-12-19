@@ -27,6 +27,8 @@ fi
 : "${DB_PASSWORD:?Set DB_PASSWORD for the local PostgreSQL user. See README.md.}"
 export DB_PASSWORD DB_PORT DB_USER
 mode=${1:-start}
+web_port=${FRONTEND_PORT:-5173}
+web_url="http://127.0.0.1:$web_port"
 unset api_pid auth_pid browser_schema app_jar
 case "$mode" in
     start|demo) port=${SERVER_PORT:-8080} ;;
@@ -101,12 +103,12 @@ if [[ "$mode" == test ]]; then
     npm test
     npm run build
     npm run test:browser
-elif catalogue_ready http://127.0.0.1:5173; then
-    echo "Shop running at http://127.0.0.1:5173/"
+elif catalogue_ready "$web_url"; then
+    echo "Shop running at $web_url/"
     if [[ -n "${api_pid:-}" ]]; then wait "$api_pid"; fi
-elif curl -s --max-time 4 http://127.0.0.1:5173/ >/dev/null; then
-    echo "Port 5173 is occupied but the catalogue proxy is unavailable. Stop the old server and rerun ./dev.sh." >&2
+elif curl -s --max-time 4 "$web_url/" >/dev/null; then
+    echo "Port $web_port is occupied but the catalogue proxy is unavailable. Stop the old server and rerun ./dev.sh." >&2
     exit 1
 else
-    npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+    npm run dev -- --host 127.0.0.1 --port "$web_port" --strictPort
 fi

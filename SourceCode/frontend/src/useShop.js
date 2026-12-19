@@ -48,7 +48,12 @@ export default function useShop(inventory, session, refreshProducts) {
   const categories = [...new Set(inventory.map(p => p.category)), 'Archive']
   const items = cartItems(data.cart, inventory)
   const cart = Object.fromEntries(items.map(item => [item.id, item.quantity]))
-  const cartAdjusted = Object.keys(data.cart).some(id => cart[id] !== data.cart[id])
+  const changes = Object.keys(data.cart).filter(id => cart[id] !== data.cart[id]).map(id => ({
+    id,
+    name: inventory.find(product => product.id === id)?.name ?? 'Unavailable item',
+    before: data.cart[id],
+    after: cart[id] ?? 0,
+  }))
 
   function update(changes) {
     const next = { ...data, ...changes }
@@ -71,6 +76,10 @@ export default function useShop(inventory, session, refreshProducts) {
     update({ cart: setQuantity(cart, product, quantity), requestId: crypto.randomUUID() })
   }
 
+  function acceptChanges() {
+    update({ cart })
+  }
+
   function add(product, quantity = 1) {
     changeQuantity(product, (cart[product.id] ?? 0) + quantity)
     setCartOpen(true)
@@ -91,7 +100,7 @@ export default function useShop(inventory, session, refreshProducts) {
   }
 
   return {
-    inventory, categories, saved, cart, items, cartAdjusted, cartOpen, setCartOpen,
+    inventory, categories, saved, cart, items, changes, acceptChanges, cartOpen, setCartOpen,
     toggleSaved, changeQuantity, add, checkout, temporary, session, authenticate, refreshProducts,
   }
 }
