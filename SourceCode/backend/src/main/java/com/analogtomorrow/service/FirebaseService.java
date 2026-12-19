@@ -2,7 +2,6 @@ package com.analogtomorrow.service;
 
 import com.analogtomorrow.dto.Credentials;
 import com.analogtomorrow.dto.SessionUser;
-import com.analogtomorrow.entity.Account;
 import com.analogtomorrow.exception.ShopException;
 import com.analogtomorrow.repository.AccountRepository;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -78,7 +77,8 @@ public class FirebaseService {
 
         String id = (local ? "demo:" : "firebase:") + identity.localId();
         String role = identity.localId().equals(adminUid) ? "ADMIN" : "CUSTOMER";
-        return SessionUser.from(accounts.save(new Account(id, identity.email(), role)));
+        accounts.syncOnSignIn(id, identity.email(), role);
+        return new SessionUser(id, identity.email(), role);
     }
 
     private ShopException unavailable() {

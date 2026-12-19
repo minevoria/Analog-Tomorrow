@@ -12,12 +12,6 @@ public class Account {
 
     protected Account() {}
 
-    public Account(String id, String email, String role) {
-        this.id = id;
-        this.email = email;
-        this.accountRole = role;
-    }
-
     public String getId() { return id; }
     public String getEmail() { return email; }
     public String getAccountRole() { return accountRole; }
