@@ -4,6 +4,8 @@
 
 A retro electronics shop built with React, Material UI, JavaScript, HTML, CSS, Spring Boot, PostgreSQL and Firebase Authentication.
 
+**Starting from the ZIP or a fresh clone?** Follow [Set up another machine](#set-up-another-machine) first. The local demo uses the Firebase Authentication emulator and needs no personal Firebase account. The first installation needs internet access.
+
 ## Run on the original development laptop
 
 From the repository root, run the following command.
@@ -20,7 +22,7 @@ Keep `.tools/` private and in place. It contains this laptop's database files, c
 
 Search for the [PhoneWave](http://127.0.0.1:5173/#product/phonewave) or browse the [computer collection](http://127.0.0.1:5173/#shop?category=Computers). Save an item, adjust the quantity and check out with sample delivery details.
 
-Browse as a guest. At checkout, sign in or choose **Create account**. Use a separate shop password with at least eight characters. The cart and favourites stay in this browser, separated by account. The server saves orders, sample delivery details and stock changes in PostgreSQL. No payment or shipment occurs. View [your orders](http://127.0.0.1:5173/#orders) from the account icon or the mobile menu.
+Browse as a guest. At checkout, sign in or choose **Create account**. Use a separate shop password with at least eight characters. The cart and favourites stay in this browser, separated by account. If stock has changed, **Review cart** shows each adjustment. The server saves orders, sample delivery details and stock changes in PostgreSQL. No payment or shipment occurs. Open [your orders](http://127.0.0.1:5173/#orders) from the account icon or the mobile menu. Select **View receipt** to reopen or print a purchase.
 
 ## Manage the shop and answer a question
 
@@ -66,22 +68,29 @@ createdb --owner=analog_shop analog_tomorrow
 createdb --owner=analog_shop analog_tomorrow_test
 ```
 
-From the repository root, enter the same password when prompted. The default database host is 127.0.0.1 and port is 5432. Set `DB_PORT` if necessary.
+The default database host is 127.0.0.1 and port is 5432. Set `DB_PORT` if necessary. Choose **one** way to prepare the shop database.
 
-```bash
-read -rsp 'Shop database password > ' DB_PASSWORD
-export DB_PASSWORD
-(cd SourceCode/frontend && npm install)
-./dev.sh
-```
-
-Spring Boot runs the versioned scripts in [db/migration](SourceCode/backend/src/main/resources/db/migration) once per database using Flyway. Hibernate validates the schema on startup. To change an initialized schema, add a new migration file. Leave existing migration files intact.
-
-Alternatively, restore [the database snapshot](SourceCode/database/analog_tomorrow.dump) into an empty shop database **before** starting the app. It contains migration history, 28 products and empty account and order tables. The following example uses the standard PostgreSQL port.
+- **Automatic setup.** Leave the database empty. Spring Boot runs the versioned scripts in [db/migration](SourceCode/backend/src/main/resources/db/migration) on first startup.
+- **Restore the supplied snapshot.** Before launching the app, run the following command from the project root. The [snapshot](SourceCode/database/analog_tomorrow.dump) contains migration history and 28 products. The account, order, line item, message and upload tables are empty.
 
 ```sh
 pg_restore --exit-on-error --no-owner -h 127.0.0.1 -U analog_shop -d analog_tomorrow SourceCode/database/analog_tomorrow.dump
 ```
+
+With either approach, use Bash in the project root and enter the shop role password when prompted. Repeat the password step in each new shell. The first line restores executable permissions if the ZIP extractor dropped them.
+
+```bash
+chmod +x dev.sh SourceCode/backend/mvnw
+read -rsp 'Shop database password > ' DB_PASSWORD
+echo
+export DB_PASSWORD
+(cd SourceCode/frontend && npm install)
+./dev.sh demo
+```
+
+Open [the shop](http://127.0.0.1:5173/). Create a sample customer, then follow the [local demo sign-in instructions](#local-demo) to try the admin tabs in another browser profile. Press Ctrl+C in the launcher terminal for a clean shutdown. For a different pair of web ports, use `SERVER_PORT=8082 FRONTEND_PORT=5174 ./dev.sh demo` and open port 5174.
+
+Flyway tracks applied migrations. Hibernate validates the schema on startup. To change an initialized schema, add a new migration file. Leave existing migration files intact.
 
 ## How the catalogue works
 
@@ -93,6 +102,13 @@ pg_restore --exit-on-error --no-owner -h 127.0.0.1 -U analog_shop -d analog_tomo
 ## Verification
 
 Run `./dev.sh test` from the root with Google Chrome and the PostgreSQL client tools installed. It runs Spring integration tests, JavaScript unit tests, a production frontend build and desktop and mobile Playwright scenarios. It uses the local `analog_tomorrow_test` database, a temporary API on port 18081, an isolated Firebase emulator on port 9198 and a preview on port 4173. Each browser run uses a disposable database schema. The tests ignore hosted Firebase settings.
+
+To reproduce the archive from a clean commit in the Git repository, use the following commands.
+
+```sh
+mkdir -p output
+git archive --format=zip --prefix=Analog-Tomorrow/ -o output/Analog-Tomorrow.zip HEAD
+```
 
 ## Catalogue images
 
