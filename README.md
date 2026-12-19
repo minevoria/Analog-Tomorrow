@@ -22,6 +22,18 @@ Search for the [PhoneWave](http://127.0.0.1:5173/#product/phonewave) or browse t
 
 Browse as a guest. At checkout, sign in or choose **Create account**. Use a separate shop password with at least eight characters. The cart and favourites stay in this browser, separated by account. The server saves orders, sample delivery details and stock changes in PostgreSQL. No payment or shipment occurs. View [your orders](http://127.0.0.1:5173/#orders) from the account icon or the mobile menu.
 
+## Manage the shop and answer a question
+
+Sign in to the administrator account and open [Manage shop](http://127.0.0.1:5173/#admin). The link is also in the account overview and mobile menu.
+
+| Tab | What to try |
+| --- | --- |
+| Add product | Fill out the listing, preview the price and optional photo, then select **Add to catalogue**. Use a unique name and an existing category. The Archive checkbox adds a second way to find the item. |
+| Stock | Search by name or category. Enter the new total quantity for one product and save. Zero marks a product sold out. If another purchase changed stock in the meantime, review the updated count and try again. |
+| Messages | Read waiting questions, send a reply and open **Answered** to see it again. Each question accepts one reply. |
+
+For a two-person demo, use a separate browser profile or private window for the customer. Ordinary tabs share the same session. Open a product and choose **Ask a question**. In the administrator window, refresh Messages, then reply. The customer can refresh **Your questions** on the product or [account page](http://127.0.0.1:5173/#orders). Conversations are private to the sender and shop staff.
+
 ## Choose an authentication mode
 
 ### Hosted Firebase
@@ -76,7 +88,7 @@ pg_restore --exit-on-error --no-owner -h 127.0.0.1 -U analog_shop -d analog_tomo
 - Vite proxies `/api` requests from the frontend to Spring Boot on port 8080. The React hook [useCatalogue](SourceCode/frontend/src/useCatalogue.js) loads the catalogue and refreshes a product when its page opens.
 - `GET /api/products` lists products in display order. `GET /api/products/{id}` returns an individual product, such as [the Macintosh](http://127.0.0.1:8080/api/products/macintosh). Malformed IDs return 400. Unknown IDs return 404.
 - The controller passes requests to the service. The repository reads products and their categories through Spring Data JPA. The service returns DTOs with integer prices in US cents and a display year that can include a decade.
-- Each product ID matches a WebP file in `SourceCode/frontend/public/images/`. The Archive filter uses a flag so products can also belong to a regular category.
+- The original products use WebP files in `SourceCode/frontend/public/images/`. New listings accept optional JPEG or PNG uploads up to 5 MB, 16 megapixels and 6000 pixels per side. The server stores a resized JPEG in PostgreSQL and returns an image URL. Listings without photos show the local standby illustration.
 
 ## Verification
 
