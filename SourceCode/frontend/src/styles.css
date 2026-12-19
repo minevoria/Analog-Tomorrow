@@ -233,6 +233,10 @@ footer a:not(.logo):hover { color: var(--amber); }
 .panel h2 { margin-bottom: 14px; }
 .summary-line { padding: 12px 0; font-weight: 600; }
 .summary-line img { width: 65px; height: 58px; }
+/* Keep the whole keyboard visible in square cards and cart thumbnails. */
+img[src$="/vic20.webp"] { object-fit: contain; background: white; }
+img[src$="/commodore.webp"] { object-fit: contain; background: #1b1512; }
+img[src$="/macintosh.webp"] { object-position: 22% center; }
 .muted { color: var(--muted); font-size: 14px; font-weight: 400; }
 .total { margin-top: 18px; padding-top: 20px; border-top: 1px solid #d1c6b4; }
 .checkout .muted { margin-top: 6px; }

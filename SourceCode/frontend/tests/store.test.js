@@ -19,7 +19,9 @@ test('filters combine words, category, availability and price without reordering
   assert.deepEqual(results.map(p => p.id), ['steel', 'nixie'])
   assert.equal(first, products[0])
   assert.deepEqual(filterProducts(products, { available: true, q: 'ThinkPad' }), [])
-  assert.equal(filterProducts(products, { category: 'Archive' }).length, 4)
+  const archive = filterProducts(products, { category: 'Archive' })
+  assert.equal(archive.length, 5)
+  assert.deepEqual(filterProducts(archive, { q: 'vic20' }).map(p => p.id), ['vic20'])
   assert.equal(filterProducts(products, { sort: 'year' })[0].year, 1973)
 })
 

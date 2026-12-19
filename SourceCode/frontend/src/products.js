@@ -4,8 +4,8 @@ export const categories = ['Clocks', 'Audio', 'Computers', 'Displays', 'Componen
 export const products = [
   {
     id: 'nixie', name: 'Walnut Nixie Clock', category: 'Clocks', price: 18900, stock: 6,
-    year: 2025, condition: 'New', detail: 'Six glass tubes · Walnut & brass',
-    description: 'Six glowing numerals sit in a solid walnut base. Look closely at each tube and you can see the stack of wire digits waiting for their turn.',
+    year: 2025, condition: 'New', detail: 'Four glass tubes · Walnut base',
+    description: 'Four glowing numerals sit in a solid walnut base. Look closely at each tube and you can see the stack of wire digits waiting for their turn.',
   },
   {
     id: 'cassette', name: 'Pocket Cassette Player', category: 'Audio', price: 8900, stock: 4,
@@ -15,7 +15,7 @@ export const products = [
   {
     id: 'macintosh', name: 'Macintosh 128K', category: 'Computers', price: 54900, stock: 1,
     year: 1984, condition: 'Restored', detail: '9-inch CRT · 128 KB RAM',
-    description: 'The compact computer that put a graphical desktop on the desk itself. This restored example includes a matching keyboard. The original screen is monochrome, pictured here with a stylized amber glow.',
+    description: 'The compact computer that put a graphical desktop on the desk itself. This restored example pairs a monochrome display with its matching keyboard and single-button mouse.',
   },
   {
     id: 'horizon', name: 'Horizon Pixel Display', category: 'Displays', price: 11900, stock: 8,
@@ -41,6 +41,11 @@ export const products = [
     id: 'flip', name: 'Daybreak Flip Clock', category: 'Clocks', price: 9900, stock: 5,
     year: 1978, condition: 'Restored', detail: '24-hour · Mechanical flaps',
     description: 'Every minute lands with a soft click inside the rounded tangerine case. A classic bedside clock with high-contrast numbers and a polished metal foot.',
+  },
+  {
+    id: 'vic20', name: 'Commodore VIC-20', category: 'Computers', price: 16900, stock: 2,
+    year: 1981, condition: 'Vintage', detail: '5 KB RAM · BASIC V2', archive: true,
+    description: 'The cream case and brown keys might remind you of the Commodore 64. This earlier model packs a whole home computer into the keyboard, with a cartridge slot for games and a BASIC prompt for writing your own.',
   },
   {
     id: 'commodore', name: 'Commodore 64', category: 'Computers', price: 21900, stock: 2,

@@ -103,7 +103,7 @@ export function Story() {
         <h1>Made to be kept.</h1>
         <p>Analog Tomorrow started with a broken keyboard, a tiny screwdriver and an afternoon that turned into a weekend.</p>
         <p>Under the yellowed plastic was a row of switches that could be cleaned, repaired and put back to work. That small discovery turned into a habit of taking old things apart and finding a place for them on our desks again.</p>
-        <p>Today, we put vintage computers and retired silicon alongside new objects built in the same spirit. A clock with six glowing tubes belongs next to a stack of floppies here. We hope you find something worth keeping, too.</p>
+        <p>Today, we put vintage computers and retired silicon alongside new objects built in the same spirit. A clock with glowing glass tubes belongs next to a stack of floppies here. We hope you find something worth keeping, too.</p>
         <ShopLink />
       </div>
       <img src="/images/workbench.webp" alt="A sunny desk with coffee, keycaps and a disassembled keyboard" />
