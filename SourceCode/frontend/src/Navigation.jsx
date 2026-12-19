@@ -31,6 +31,8 @@ export function Header({ shop, page }) {
             ))}
           </Menu>
           <a className={page === 'story' ? 'active' : ''} href="#story">Our Story</a>
+          {shop.session.user?.role === 'ADMIN' &&
+            <a className={page === 'admin' ? 'active' : ''} href="#admin">Admin</a>}
         </nav>
         <div className="actions">
           <a className="icon" href="#search" aria-label="Search products" title="Search"><Search /></a>
@@ -51,6 +53,7 @@ export function Header({ shop, page }) {
           <a href="#shop">Shop all products</a>
           <a href="#saved">Saved items ({shop.saved.length})</a>
           <a href="#orders">{accountLabel}</a>
+          {shop.session.user?.role === 'ADMIN' && <a href="#admin">Manage shop</a>}
           <a href="#story">Our Story</a>
           <span className="label">Collections</span>
           {shop.categories.map(category => <a key={category} href={'#shop?category=' + category}>{category}</a>)}

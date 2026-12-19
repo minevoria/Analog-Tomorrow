@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 async function requestProducts(path, signal) {
   const response = await fetch('/api/products' + path, { signal })
@@ -45,5 +45,6 @@ export default function useCatalogue(productId) {
     return () => controller.abort()
   }, [loaded, productId, attempt])
 
-  return { products, failed, retry: () => setAttempt(value => value + 1) }
+  const retry = useCallback(() => setAttempt(value => value + 1), [])
+  return { products, failed, retry }
 }

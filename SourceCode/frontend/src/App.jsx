@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Header, Footer } from './Navigation'
 import { Home, Catalogue, ProductDetails, Saved, Story } from './Catalogue'
 import { Cart, Checkout, Orders } from './Orders'
+import Admin from './Admin'
 import { SignIn } from './Account'
 import useSession from './useSession'
 import { Empty } from './Controls'
@@ -16,14 +17,14 @@ function currentRoute() {
 
 function Page({ route, shop, updateFilters }) {
   const { page, id, filters } = route
-  if (['orders', 'checkout', 'receipt'].includes(page) && !shop.session.user) {
+  if (['orders', 'checkout', 'receipt', 'ask', 'admin'].includes(page) && !shop.session.user) {
     if (shop.session.failed) return (
       <div className="empty" role="alert">
         <h2>We couldn't load your account</h2>
         <button className="button" onClick={() => shop.session.refresh()}>Try again</button>
       </div>
     )
-    return <SignIn shop={shop} checkout={page === 'checkout'} />
+    return <SignIn shop={shop} checkout={page === 'checkout'} asking={page === 'ask'} />
   }
   switch (page) {
     case 'home': return <Home shop={shop} />
@@ -35,9 +36,13 @@ function Page({ route, shop, updateFilters }) {
     case 'orders': return <Orders shop={shop} />
     case 'checkout': return <Checkout shop={shop} />
     case 'receipt': return <Orders key={id} shop={shop} receiptId={id} />
+    case 'admin':
+      return shop.session.user.role === 'ADMIN' ? <Admin shop={shop} tab={filters.tab} />
+        : <Empty title="Administrator access required">Only shop administrators can manage products and messages.</Empty>
+    case 'ask':
     case 'product': {
       const product = shop.inventory.find(p => p.id === id)
-      if (product) return <ProductDetails key={id} product={product} shop={shop} />
+      if (product) return <ProductDetails key={id} product={product} shop={shop} asking={page === 'ask'} />
       break
     }
   }
@@ -47,7 +52,7 @@ function Page({ route, shop, updateFilters }) {
 export default function App() {
   const session = useSession()
   const [route, setRoute] = useState(currentRoute)
-  const catalogue = useCatalogue(route.page === 'product' ? route.id : null)
+  const catalogue = useCatalogue(['product', 'ask'].includes(route.page) ? route.id : null)
   return <Store key={session.user?.id ?? 'guest'} session={session} catalogue={catalogue}
     route={route} setRoute={setRoute} />
 }

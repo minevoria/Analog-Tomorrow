@@ -1,3 +1,4 @@
+import { ProductQuestions } from './Questions'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, ChevronDown, Plus, Search, ShoppingBag } from 'lucide-react'
 import { filterProducts, money } from './store'
@@ -12,7 +13,7 @@ function ProductGrid({ items, shop }) {
           <article key={product.id} className="product">
             <a href={'#product/' + product.id}>
               <div className="photo">
-                <img src={'/images/' + product.id + '.webp'} alt="" width="672" height="600" loading="lazy" />
+                <img src={product.imageUrl} alt="" width="672" height="600" loading="lazy" />
                 {product.stock === 0 && <span className="sold label">Sold out</span>}
               </div>
               <div className="product-copy">
@@ -164,7 +165,7 @@ export function Saved({ shop }) {
   )
 }
 
-export function ProductDetails({ product, shop }) {
+export function ProductDetails({ product, shop, asking }) {
   const [quantity, setQuantity] = useState(1)
   const inCart = shop.cart[product.id] ?? 0
   const max = product.stock - inCart
@@ -177,7 +178,7 @@ export function ProductDetails({ product, shop }) {
       </div>
       <article className="details">
         <div className="photo">
-          <img src={'/images/' + product.id + '.webp'} alt={product.name} />
+          <img src={product.imageUrl} alt={product.name} />
           <Favorite product={product} shop={shop} />
         </div>
         <div>
@@ -195,6 +196,7 @@ export function ProductDetails({ product, shop }) {
           </div>
         </div>
       </article>
+      <ProductQuestions product={product} shop={shop} asking={asking} />
       <h2>More in {product.category}</h2>
       <ProductGrid items={related} shop={shop} />
     </div>

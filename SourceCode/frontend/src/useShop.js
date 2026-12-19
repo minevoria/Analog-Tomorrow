@@ -92,6 +92,6 @@ export default function useShop(inventory, session, refreshProducts) {
 
   return {
     inventory, categories, saved, cart, items, cartAdjusted, cartOpen, setCartOpen,
-    toggleSaved, changeQuantity, add, checkout, temporary, session, authenticate,
+    toggleSaved, changeQuantity, add, checkout, temporary, session, authenticate, refreshProducts,
   }
 }

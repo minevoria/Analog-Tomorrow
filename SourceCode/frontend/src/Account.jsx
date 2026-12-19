@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { ArrowRight, Eye, EyeOff, LogOut } from 'lucide-react'
 
-export function SignIn({ shop, checkout }) {
+export function SignIn({ shop, checkout, asking }) {
   const [register, setRegister] = useState(false)
   const [visible, setVisible] = useState(false)
   const [pending, setPending] = useState(false)
@@ -32,7 +32,7 @@ export function SignIn({ shop, checkout }) {
       <div>
         <span className="eyebrow"><i aria-hidden="true" />{checkout ? 'Checkout' : 'Your account'}</span>
         <h1>{register ? 'Create an account' : 'Welcome back'}</h1>
-        <p>{checkout ? action + ' to finish checking out. Your cart is saved.'
+        <p>{asking ? action + ' to send the shop a private question.' : checkout ? action + ' to finish checking out. Your cart is saved.'
           : register ? 'Keep your receipts together and revisit past finds.'
           : 'Sign in to view your orders and pick up where you left off.'}</p>
         <form onSubmit={submit}>
@@ -85,6 +85,7 @@ function AdminOverview({ read }) {
         <div><dt>Sold out</dt><dd>{overview.soldOut}</dd></div>
         <div><dt>Orders</dt><dd>{overview.orders}</dd></div>
       </dl>
+      <a className="text-link" href="#admin">Manage shop <ArrowRight size={17} /></a>
     </section>
   )
 }

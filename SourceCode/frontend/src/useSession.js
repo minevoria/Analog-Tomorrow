@@ -62,10 +62,13 @@ export default function useSession() {
 
   async function post(path, body) {
     try {
+      const multipart = body instanceof FormData
+      const headers = { 'X-CSRF-TOKEN': session.csrf }
+      if (!multipart) headers['Content-Type'] = 'application/json'
       return await request(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': session.csrf },
-        body: JSON.stringify(body),
+        headers,
+        body: multipart ? body : JSON.stringify(body),
       })
     } catch (error) {
       if (error.status === 403 || (error.status === 401 && session.user)) await refresh()

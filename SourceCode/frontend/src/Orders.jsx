@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MyQuestions } from './Questions'
 import { Account } from './Account'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
@@ -22,7 +23,7 @@ export function Cart({ shop }) {
               {shop.items.map(item => (
                 <div key={item.id} className="cart-line">
                   <a href={'#product/' + item.id} onClick={close}>
-                    <img src={'/images/' + item.id + '.webp'} alt={item.name} />
+                    <img src={item.imageUrl} alt={item.name} />
                   </a>
                   <div>
                     <div className="row">
@@ -62,7 +63,7 @@ function Summary({ items, amount }) {
     <>
       {items.map(item => (
         <div key={item.id} className="summary-line">
-          <img src={'/images/' + item.id + '.webp'} alt="" />
+          <img src={item.imageUrl} alt="" />
           <div><a href={'#product/' + item.id}>{item.name}</a><div className="muted">Qty {item.quantity}</div></div>
           <span>{money(item.price * item.quantity)}</span>
         </div>
@@ -175,6 +176,7 @@ export function Orders({ shop, receiptId }) {
       <h1>Order history</h1>
       {result.length ? result.map(order => <Order order={order} key={order.id} />)
         : <Empty title="No orders yet">Your completed demo purchases will appear here.</Empty>}
+      <MyQuestions session={shop.session} />
     </section>
   )
 }
