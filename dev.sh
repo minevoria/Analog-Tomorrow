@@ -37,9 +37,16 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+# Without the proxy, Vite can return index.html with HTTP 200 for an API URL.
+catalogue_ready() {
+    local content_type
+    content_type=$(curl -fs --max-time 4 -o /dev/null -w '%{content_type}' "$1/api/products") || return 1
+    [[ "${content_type%%;*}" == application/json ]]
+}
+
 export API_URL="http://127.0.0.1:$port"
 cd "$backend"
-if [[ "$mode" == test ]] || ! curl -fs "$API_URL/api/products" >/dev/null; then
+if [[ "$mode" == test ]] || ! catalogue_ready "$API_URL"; then
     if [[ "$mode" == test ]]; then
         ./mvnw -ntp verify
         export SPRING_DATASOURCE_URL="jdbc:postgresql://127.0.0.1:${DB_PORT:-5432}/analog_tomorrow_test"
@@ -50,10 +57,10 @@ if [[ "$mode" == test ]] || ! curl -fs "$API_URL/api/products" >/dev/null; then
     api_pid=$!
     for attempt in {1..60}; do
         kill -0 "$api_pid" 2>/dev/null || { echo "API startup failed" >&2; exit 1; }
-        if curl -fs "$API_URL/api/products" >/dev/null; then break; fi
+        if catalogue_ready "$API_URL"; then break; fi
         sleep 0.5
     done
-    curl -fsS "$API_URL/api/products" >/dev/null
+    catalogue_ready "$API_URL" || { echo "No catalogue JSON at $API_URL/api/products" >&2; exit 1; }
 fi
 
 unset DB_PASSWORD SPRING_DATASOURCE_URL
@@ -63,9 +70,12 @@ if [[ "$mode" == test ]]; then
     npm test
     npm run build
     npm run test:browser
-elif curl -fs http://127.0.0.1:5173/api/products >/dev/null; then
+elif catalogue_ready http://127.0.0.1:5173; then
     echo "Shop running at http://127.0.0.1:5173/"
     if [[ -n "${api_pid:-}" ]]; then wait "$api_pid"; fi
+elif curl -s --max-time 4 http://127.0.0.1:5173/ >/dev/null; then
+    echo "Port 5173 is occupied but the catalogue proxy is unavailable. Stop the old server and rerun ./dev.sh." >&2
+    exit 1
 else
     npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 fi
