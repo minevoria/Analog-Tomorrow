@@ -1,24 +1,51 @@
 import { useState } from 'react'
-import { cartItems, createOrder, remainingInventory, setQuantity } from './store'
+import { cartItems, checkoutRequest, setQuantity } from './store'
 
-const storageKey = 'analog-tomorrow:demo-v1'
-const initialData = { cart: {}, saved: [], orders: [] }
+const guestKey = 'analog-tomorrow:demo-v1'
+// Preserve the cart across the sign-in screen even if the browser blocks storage.
+const temporaryCarts = new Map()
 
-function readDemo() {
+function readCart(key) {
+  if (temporaryCarts.has(key)) return temporaryCarts.get(key)
   try {
-    return JSON.parse(localStorage.getItem(storageKey)) ?? initialData
+    const { cart, saved, requestId } = JSON.parse(localStorage.getItem(key)) ?? {}
+    return { cart: cart ?? {}, saved: saved ?? [], requestId }
   } catch {
-    return initialData
+    return { cart: {}, saved: [] }
   }
 }
 
-export default function useShop(products) {
-  const [data, setData] = useState(readDemo)
-  const [temporary, setTemporary] = useState(false)
+function writeCart(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data))
+    temporaryCarts.delete(key)
+    return true
+  } catch {
+    temporaryCarts.set(key, data)
+    return false
+  }
+}
+
+// Move guest selections into this account once, keeping its previous saved items.
+function claimCart(userId, guest) {
+  const key = 'analog-tomorrow:' + userId
+  const previous = readCart(key)
+  const next = {
+    cart: { ...previous.cart, ...guest.cart },
+    saved: [...new Set([...previous.saved, ...guest.saved])],
+    requestId: Object.keys(guest.cart).length ? crypto.randomUUID() : previous.requestId,
+  }
+  writeCart(key, next)
+  writeCart(guestKey, { cart: {}, saved: [] })
+}
+
+export default function useShop(inventory, session, refreshProducts) {
+  const storageKey = session.user ? 'analog-tomorrow:' + session.user.id : guestKey
+  const [data, setData] = useState(() => readCart(storageKey))
+  const [temporary, setTemporary] = useState(() => temporaryCarts.has(storageKey))
   const [cartOpen, setCartOpen] = useState(false)
-  const { saved, orders } = data
-  const inventory = remainingInventory(products, orders)
-  const categories = [...new Set(products.map(p => p.category)), 'Archive']
+  const { saved } = data
+  const categories = [...new Set(inventory.map(p => p.category)), 'Archive']
   const items = cartItems(data.cart, inventory)
   const cart = Object.fromEntries(items.map(item => [item.id, item.quantity]))
   const cartAdjusted = Object.keys(data.cart).some(id => cart[id] !== data.cart[id])
@@ -26,11 +53,14 @@ export default function useShop(products) {
   function update(changes) {
     const next = { ...data, ...changes }
     setData(next)
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      setTemporary(true)
-    }
+    setTemporary(!writeCart(storageKey, next))
+  }
+
+  async function authenticate(action, credentials) {
+    const user = await session.post('/auth/' + action, credentials)
+    if (user) claimCart(user.id, data)
+    // Login and logout change both the session cookie and its CSRF token.
+    await session.sessionChanged()
   }
 
   function toggleSaved(id) {
@@ -38,7 +68,7 @@ export default function useShop(products) {
   }
 
   function changeQuantity(product, quantity) {
-    update({ cart: setQuantity(cart, product, quantity) })
+    update({ cart: setQuantity(cart, product, quantity), requestId: crypto.randomUUID() })
   }
 
   function add(product, quantity = 1) {
@@ -46,14 +76,22 @@ export default function useShop(products) {
     setCartOpen(true)
   }
 
-  function checkout() {
-    const order = createOrder(items)
-    update({ orders: [order, ...orders], cart: {} })
-    window.location.hash = 'receipt/' + order.id
+  async function checkout(delivery) {
+    const requestId = data.requestId ?? crypto.randomUUID()
+    if (!data.requestId) update({ requestId })
+    try {
+      const order = await session.post('/orders', checkoutRequest(items, delivery, requestId))
+      update({ cart: {}, requestId: undefined })
+      window.location.hash = 'receipt/' + order.id
+      refreshProducts()
+    } catch (error) {
+      if (error.status === 409) refreshProducts()
+      throw error
+    }
   }
 
   return {
-    inventory, categories, saved, orders, cart, items, cartAdjusted, cartOpen, setCartOpen,
-    toggleSaved, changeQuantity, add, checkout, temporary,
+    inventory, categories, saved, cart, items, cartAdjusted, cartOpen, setCartOpen,
+    toggleSaved, changeQuantity, add, checkout, temporary, session, authenticate,
   }
 }

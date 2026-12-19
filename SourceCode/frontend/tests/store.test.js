@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { filterProducts, cartItems, createOrder, remainingInventory, setQuantity, total } from '../src/store.js'
+import { filterProducts, cartItems, checkoutRequest, setQuantity, total } from '../src/store.js'
 
 // Small fixtures keep price and stock tests independent of the database.
 const products = [
@@ -40,22 +40,18 @@ test('a saved cart respects current stock and drops unavailable products', () =>
   assert.deepEqual(items.map(p => [p.id, p.quantity]), [['macintosh', 1]])
 })
 
-test('checkout rejects empty carts, overselling and fractional quantities', () => {
-  assert.throws(() => createOrder([]))
-  for (const quantity of [0, 1.5, -1, 10]) {
-    assert.throws(() => createOrder([{ ...products[0], quantity }]))
-  }
+test('checkout submits quantities and the displayed total without allowing client prices', () => {
+  const items = cartItems({ bit: 2, floppy: 1 }, products)
+  assert.deepEqual(checkoutRequest(items, { city: 'Testville' }, 'attempt-id'), {
+    requestId: 'attempt-id',
+    items: [{ id: 'bit', quantity: 2 }, { id: 'floppy', quantity: 1 }],
+    expectedTotal: 6448,
+    city: 'Testville',
+  })
 })
 
-test('totals are exact in cents and orders preserve prices, dates and inventory changes', () => {
-  const items = cartItems({ bit: 2, floppy: 1 }, products)
-  assert.equal(total(items), 6448)
-  const order = createOrder(items)
-  items[0].price = 1
-  assert.equal(order.total, total(order.items))
-  assert.equal(order.total, 6448)
-  assert.ok(Number.isFinite(Date.parse(order.date)))
-  const inventory = remainingInventory(products, [order, order])
-  assert.equal(inventory.find(p => p.id === 'bit').stock, 4)
-  assert.equal(inventory.find(p => p.id === 'floppy').stock, 10)
+test('totals are exact in cents after a cart is adjusted to available stock', () => {
+  assert.equal(total([]), 0)
+  const items = cartItems({ bit: 100, floppy: 1 }, products)
+  assert.equal(total(items), 8 * 2499 + 1450)
 })

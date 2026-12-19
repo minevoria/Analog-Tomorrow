@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { Account } from './Account'
 import Drawer from '@mui/material/Drawer'
 import TextField from '@mui/material/TextField'
 import { ArrowLeft, ArrowRight, Check, ShoppingBag, Trash2, X } from 'lucide-react'
@@ -71,22 +73,42 @@ function Summary({ items, amount }) {
 }
 
 export function Checkout({ shop }) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    if (pending) return
+    setPending(true)
+    setError('')
+    try {
+      await shop.checkout(Object.fromEntries(new FormData(event.currentTarget)))
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setPending(false)
+    }
+  }
+
   if (!shop.items.length) return <Empty title="Your cart is empty">Add a product to begin checkout.</Empty>
   return (
     <div className="wrap page">
       <button className="text-link" onClick={() => shop.setCartOpen(true)}><ArrowLeft size={17} /> Edit cart</button>
       <h1>Checkout</h1>
       <div className="checkout">
-        <form onSubmit={event => { event.preventDefault(); shop.checkout() }}>
+        <form onSubmit={submit}>
           <h2>Delivery details</h2>
-          <p>This is a demo. Use sample details. Nothing will be shipped, and no payment will be taken.</p>
-          <TextField label="Full name" autoComplete="name" required />
-          <TextField label="Email" type="email" autoComplete="email" required />
-          <TextField label="Street address" autoComplete="street-address" required />
-          <TextField label="City" autoComplete="address-level2" required />
-          <TextField label="Postal code" autoComplete="postal-code" required />
-          <TextField label="Country" autoComplete="country-name" required />
-          <button className="button" type="submit">Place demo order <ArrowRight size={18} /></button>
+          <p>Use sample details. We'll save them with this demo order. Nothing will be shipped or charged.</p>
+          <TextField label="Full name" name="fullName" autoComplete="name" required />
+          <TextField label="Email" value={shop.session.user.email} slotProps={{ input: { readOnly: true } }} />
+          <TextField label="Street address" name="street" autoComplete="street-address" required />
+          <TextField label="City" name="city" autoComplete="address-level2" required />
+          <TextField label="Postal code" name="postalCode" autoComplete="postal-code" required />
+          <TextField label="Country" name="country" autoComplete="country-name" required />
+          {error && <p role="alert">{error}</p>}
+          <button className="button" type="submit" disabled={pending}>
+            {pending ? 'Placing order…' : 'Place demo order'} <ArrowRight size={18} />
+          </button>
         </form>
         <aside className="panel">
           <h2>Order summary</h2>
@@ -103,7 +125,7 @@ function Order({ order }) {
   return (
     <article className="panel">
       <div className="row order-title">
-        <b>Order #{order.id}</b>
+        <b>Order #{order.id.slice(0, 8).toUpperCase()}</b>
         <time dateTime={order.date}>{date.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>
       </div>
       <Summary items={order.items} amount={order.total} />
@@ -111,28 +133,48 @@ function Order({ order }) {
   )
 }
 
-export function Receipt({ order }) {
+function Receipt({ order }) {
   return (
     <div className="wrap page orders receipt">
       <span className="success"><Check size={32} /></span>
       <h1>Order confirmed</h1>
-      <p>Your demo purchase is saved in this browser. No payment was taken.</p>
+      <p>Your demo purchase is saved to your account. No payment was taken.</p>
       <Order order={order} />
       <div className="row"><ShopLink>Continue shopping</ShopLink><a className="link" href="#orders">Order history</a></div>
     </div>
   )
 }
 
-export function Orders({ shop }) {
+export function Orders({ shop, receiptId }) {
+  const { read } = shop.session
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setError('')
+    const path = receiptId ? '/orders/' + encodeURIComponent(receiptId) : '/orders'
+    read(path, controller.signal).then(setResult).catch(error => {
+      if (!controller.signal.aborted) setError(error.message)
+    })
+    return () => controller.abort()
+  }, [read, receiptId, attempt])
+
+  if (error) return (
+    <div className="empty" role="alert">
+      <h2>{error}</h2>
+      {receiptId ? <a className="link" href="#orders">Order history</a>
+        : <button className="button" onClick={() => setAttempt(attempt + 1)}>Try again</button>}
+    </div>
+  )
+  if (!result) return <div className="empty" role="status">Loading orders…</div>
+  if (receiptId) return <Receipt order={result} />
   return (
     <section className="wrap page orders">
+      <Account shop={shop} />
       <h1>Order history</h1>
-      {shop.orders.length ? (
-        <>
-          <p>Demo purchases made in this browser.</p>
-          {shop.orders.map(order => <Order order={order} key={order.id} />)}
-        </>
-      ) : <Empty title="No orders yet">Your completed demo purchases will appear here.</Empty>}
+      {result.length ? result.map(order => <Order order={order} key={order.id} />)
+        : <Empty title="No orders yet">Your completed demo purchases will appear here.</Empty>}
     </section>
   )
 }

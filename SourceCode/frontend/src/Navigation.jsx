@@ -12,6 +12,7 @@ export function Header({ shop, page }) {
   const [anchor, setAnchor] = useState(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const count = shop.items.reduce((sum, item) => sum + item.quantity, 0)
+  const accountLabel = shop.session.user ? 'My account' : 'Sign in'
   const openCart = () => shop.setCartOpen(true)
   return (
     <header className="site-header">
@@ -36,7 +37,9 @@ export function Header({ shop, page }) {
           <a className="icon desktop" href="#saved" aria-label="Saved items" title="Saved items">
             <Heart />{shop.saved.length > 0 && <span className="saved-dot" />}
           </a>
-          <a className="icon desktop" href="#orders" aria-label="Order history" title="Order history"><UserRound /></a>
+          <a className="icon desktop" href="#orders" aria-label={accountLabel} title={accountLabel}>
+            <UserRound />{shop.session.user && <span className="saved-dot online" />}
+          </a>
           <button className="cart-toggle" onClick={openCart} aria-label={'Cart, ' + count + (count === 1 ? ' item' : ' items')}>
             <ShoppingBag /><span className="desktop">Cart</span><span className="count">{count}</span>
           </button>
@@ -47,7 +50,7 @@ export function Header({ shop, page }) {
           <div className="row"><Logo /><button className="icon" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X /></button></div>
           <a href="#shop">Shop all products</a>
           <a href="#saved">Saved items ({shop.saved.length})</a>
-          <a href="#orders">Order history</a>
+          <a href="#orders">{accountLabel}</a>
           <a href="#story">Our Story</a>
           <span className="label">Collections</span>
           {shop.categories.map(category => <a key={category} href={'#shop?category=' + category}>{category}</a>)}

@@ -364,3 +364,40 @@ img[src$="/macintosh.webp"] { object-position: 22% center; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Accounts */
+.saved-dot.online { background: #698250; box-shadow: 0 0 0 2px var(--paper); }
+.sign-in {
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  align-items: center;
+  gap: 9%;
+}
+.sign-in > div { padding-block: 38px; }
+.sign-in h1 { margin: 18px 0 12px; font-size: clamp(36px, 4vw, 52px); }
+.sign-in p { color: var(--muted); }
+.sign-in form { display: grid; gap: 18px; margin: 28px 0 20px; }
+.sign-in .switch-account { color: var(--ink); font-size: 15px; }
+.switch-account button { color: var(--rust); }
+.sign-in .muted { margin-top: 10px; font-size: 13px; }
+.sign-in img { border-radius: 14px; width: 100%; height: 100%; object-fit: cover; min-height: 510px; }
+.account { margin-bottom: 36px; border-bottom: 1px solid var(--line); padding-bottom: 24px; }
+.account p { overflow-wrap: anywhere; margin-top: 8px; }
+.account button { flex-shrink: 0; }
+.admin-overview { background: #2d251f; border-radius: 14px; color: var(--paper); padding: 24px; margin-bottom: 32px; }
+.admin-overview .eyebrow { color: #ffac61; }
+.admin-overview dl { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 0; }
+.admin-overview dt { font-size: 14px; }
+.admin-overview dd { margin: 4px 0 0; font-size: 28px; font-weight: 700; }
+main p[role="alert"] { color: #922d18; font-weight: 600; }
+@media (max-width: 950px) {
+  .sign-in { grid-template-columns: 1fr 1fr; gap: 5%; }
+}
+@media (max-width: 720px) {
+  .sign-in { display: block; max-width: 450px; }
+  .sign-in img { display: none; }
+  .sign-in > div { padding-block: 10px; }
+  .admin-overview { padding: 18px; }
+  .account { flex-wrap: wrap; }
+}

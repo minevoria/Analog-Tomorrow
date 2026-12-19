@@ -11,7 +11,8 @@ export default function useCatalogue(productId) {
   const [products, setProducts] = useState(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const loaded = products !== null
+  const [loadedAttempt, setLoadedAttempt] = useState(null)
+  const loaded = loadedAttempt === attempt
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,7 +23,10 @@ export default function useCatalogue(productId) {
       if (!loaded) {
         const list = await requestProducts('', signal)
         if (!Array.isArray(list)) throw new Error('Invalid catalogue')
-        if (!signal.aborted) setProducts(list)
+        if (!signal.aborted) {
+          setProducts(list)
+          setLoadedAttempt(attempt)
+        }
       } else if (productId && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(productId)) {
         // Refresh the price and stock when a shopper opens a product.
         const item = await requestProducts('/' + encodeURIComponent(productId), signal)

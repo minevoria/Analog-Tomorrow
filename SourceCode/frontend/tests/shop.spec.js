@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 
 const button = (parent, name) => parent.getByRole('button', { name, exact: true })
@@ -74,31 +76,116 @@ test('change quantity, enforce limits, remove item and restore cart', async ({ p
   await expect(button(page, 'Add to cart')).toBeEnabled()
 })
 
-test('complete a demo purchase and verify dated history and sold-out item', async ({ page }) => {
+async function signIn(page, email, password, register = false) {
+  // Never create browser fixtures on a real project.
+  const session = await (await page.request.get('/api/session')).json()
+  expect(session.local).toBe(true)
+  if (register) await button(page, 'Create account').click()
+  await page.getByLabel('Email', { exact: false }).fill(email)
+  await page.getByLabel(/^Password/).fill(password)
+  await button(page, register ? 'Create account' : 'Sign in').click()
+}
+
+test('create an account during checkout, place an order and reopen private history', async ({ page }) => {
+  const email = randomUUID() + '@example.test'
+  const password = randomUUID()
   await page.goto('/')
   await button(page, 'Add Walnut Nixie Clock to cart').click()
   const dialog = page.getByRole('dialog')
   await button(dialog, 'Increase quantity').click()
   await expect(dialog).toContainText('$378.00')
   await button(dialog, 'Continue shopping').click()
-  await button(page, 'Add Macintosh 128K to cart').click()
-  await expect(dialog).toContainText('$927.00')
+  await button(page, 'Add Pocket Cassette Player to cart').click()
+  await expect(dialog).toContainText('$467.00')
   await link(dialog, 'Checkout').click()
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  await signIn(page, email, password, true)
+  await expect(page.getByLabel('Email')).toHaveValue(email)
   await button(page, 'Place demo order').click()
   await expect(page.locator('form :invalid').first()).toBeVisible()
   for (const [field, value] of Object.entries({
-    'Full name': 'Test Shopper', Email: 'demo@example.com', 'Street address': '1 Test St',
+    'Full name': 'Test Shopper', 'Street address': '1 Test St',
     City: 'Testville', 'Postal code': '12345', Country: 'Testland',
   })) await page.getByLabel(field).fill(value)
+  // Simulate losing the response after PostgreSQL committed the order.
+  await page.route('**/api/orders', async route => {
+    const result = await route.fetch()
+    expect(result.status()).toBe(200)
+    await route.abort()
+  }, { times: 1 })
   await button(page, 'Place demo order').click()
+  await expect(page.getByRole('alert')).toContainText('Could not reach the shop')
+  await expect(page.getByLabel('Full name')).toHaveValue('Test Shopper')
+  await button(page, 'Place demo order').click()
+  await expect(page.locator('h1')).toHaveText('Order confirmed')
+  const receipt = page.url()
+  expect(receipt).toContain('#receipt/')
+  await page.reload()
   await expect(page.locator('h1')).toHaveText('Order confirmed')
   await link(page.locator('main'), 'Order history').click()
   await page.reload()
   await expect(page.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/)
-  await expect(page.locator('.panel')).toContainText('$927.00')
+  await expect(page.locator('.panel')).toContainText('$467.00')
   await expect(button(page, 'Cart, 0 items')).toBeVisible()
-  await link(page, 'Macintosh 128K').click()
-  await expect(button(page, 'Sold out')).toBeDisabled()
+  await expect(page.getByText('Shop overview')).toHaveCount(0)
+  expect((await page.request.get('/api/admin/overview')).status()).toBe(403)
+  const storage = await page.evaluate(() => JSON.stringify(localStorage))
+  for (const privateValue of [email, password, '1 Test St', 'Test Shopper', 'Testville']) {
+    expect(storage).not.toContain(privateValue)
+  }
+  await button(page, 'Sign out').click()
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  expect((await page.request.get('/api/orders')).status()).toBe(401)
+  await signIn(page, email, 'incorrect-password')
+  await expect(page.getByRole('alert')).toContainText('Check your email and password')
+  await signIn(page, randomUUID() + '@example.test', randomUUID(), true)
+  await expect(page.getByText('No orders yet')).toBeVisible()
+  await page.goto(receipt)
+  await expect(page.getByRole('alert')).toContainText('Order not found')
+  await link(page.locator('main'), 'Order history').click()
+  await button(page, 'Sign out').click()
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  await signIn(page, email, password)
+  await expect(page.locator('article')).toContainText('$467.00')
+  await expect(page.locator('article')).toHaveCount(1)
+})
+
+test('an expired session prompts a fresh sign-in and restores only that account’s cart', async ({ page }) => {
+  const email = randomUUID() + '@example.test'
+  const password = randomUUID()
+  await page.goto('/#orders')
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  await signIn(page, email, password, true)
+  await expect(page.getByText('No orders yet')).toBeVisible()
+  await link(page.locator('main'), 'Shop all products').click()
+  await button(page, 'Add Sharp Pocket Computer to cart').click()
+  await button(page.getByRole('dialog'), 'Close cart').click()
+  await page.context().clearCookies()
+  await link(page.locator('footer'), 'Order history').click()
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  await expect(button(page, 'Cart, 0 items')).toBeVisible()
+  await signIn(page, email, password)
+  await expect(page.getByText('No orders yet')).toBeVisible()
+  await expect(button(page, 'Cart, 1 item')).toBeVisible()
+})
+
+test('only the emulator administrator sees the inventory overview', async ({ page }) => {
+  await page.goto('/#orders')
+  await expect(page.locator('h1')).toHaveText('Welcome back')
+  const password = readFileSync('../../.tools/test-admin-password', 'utf8').trim()
+  await signIn(page, 'admin@analog.test', password)
+  await expect(page.getByText('Administrator')).toBeVisible()
+  await expect(page.locator('.admin-overview')).toContainText('Products28')
+  await expect(page.locator('.admin-overview')).toContainText('Sold out1')
+  await expect(page.getByText('No orders yet')).toBeVisible()
+  const otherTab = await page.context().newPage()
+  await otherTab.goto('/#orders')
+  await expect(otherTab.getByText('Administrator')).toBeVisible()
+  await button(page, 'Sign out').click()
+  await expect(page.getByText('Welcome back')).toBeVisible()
+  await expect(otherTab.getByText('Welcome back')).toBeVisible()
+  await otherTab.close()
+  expect((await page.request.get('/api/admin/overview')).status()).toBe(401)
 })
 
 test('open the featured PhoneWave, then browse all five lab gadgets', async ({ page }) => {

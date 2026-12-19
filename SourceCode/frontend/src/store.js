@@ -14,14 +14,6 @@ export function filterProducts(products, { q = '', category, sort, available }) 
   return matches
 }
 
-export function remainingInventory(products, orders) {
-  const sold = {}
-  for (const order of orders) {
-    for (const { id, quantity } of order.items) sold[id] = (sold[id] ?? 0) + quantity
-  }
-  return products.map(p => ({ ...p, stock: Math.max(0, p.stock - (sold[p.id] ?? 0)) }))
-}
-
 export function setQuantity(cart, product, quantity) {
   const next = { ...cart }
   if (quantity <= 0) delete next[product.id]
@@ -38,16 +30,11 @@ export function cartItems(cart, inventory) {
 
 export const total = items => items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
-export function createOrder(items) {
-  if (!items.length || items.some(item => !Number.isInteger(item.quantity) ||
-    item.quantity < 1 || item.quantity > item.stock)) {
-    throw new Error('Check the quantities in your cart.')
-  }
-  // Keep a snapshot so later product edits cannot change order history.
+export function checkoutRequest(items, delivery, requestId) {
   return {
-    id: crypto.randomUUID().slice(0, 8).toUpperCase(),
-    date: new Date().toISOString(),
-    items: items.map(({ id, name, price, quantity }) => ({ id, name, price, quantity })),
-    total: total(items),
+    ...delivery,
+    requestId,
+    items: items.map(({ id, quantity }) => ({ id, quantity })),
+    expectedTotal: total(items),
   }
 }

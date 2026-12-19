@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Header, Footer } from './Navigation'
 import { Home, Catalogue, ProductDetails, Saved, Story } from './Catalogue'
-import { Cart, Checkout, Receipt, Orders } from './Orders'
+import { Cart, Checkout, Orders } from './Orders'
+import { SignIn } from './Account'
+import useSession from './useSession'
 import { Empty } from './Controls'
 import useShop from './useShop'
 import useCatalogue from './useCatalogue'
@@ -14,6 +16,15 @@ function currentRoute() {
 
 function Page({ route, shop, updateFilters }) {
   const { page, id, filters } = route
+  if (['orders', 'checkout', 'receipt'].includes(page) && !shop.session.user) {
+    if (shop.session.failed) return (
+      <div className="empty" role="alert">
+        <h2>We couldn't load your account</h2>
+        <button className="button" onClick={() => shop.session.refresh()}>Try again</button>
+      </div>
+    )
+    return <SignIn shop={shop} checkout={page === 'checkout'} />
+  }
   switch (page) {
     case 'home': return <Home shop={shop} />
     case 'story': return <Story />
@@ -23,11 +34,7 @@ function Page({ route, shop, updateFilters }) {
     case 'saved': return <Saved shop={shop} />
     case 'orders': return <Orders shop={shop} />
     case 'checkout': return <Checkout shop={shop} />
-    case 'receipt': {
-      const order = shop.orders.find(o => o.id === id)
-      if (order) return <Receipt order={order} />
-      break
-    }
+    case 'receipt': return <Orders key={id} shop={shop} receiptId={id} />
     case 'product': {
       const product = shop.inventory.find(p => p.id === id)
       if (product) return <ProductDetails key={id} product={product} shop={shop} />
@@ -38,9 +45,17 @@ function Page({ route, shop, updateFilters }) {
 }
 
 export default function App() {
+  const session = useSession()
   const [route, setRoute] = useState(currentRoute)
-  const { products, failed, retry } = useCatalogue(route.page === 'product' ? route.id : null)
-  const shop = useShop(products ?? [])
+  const catalogue = useCatalogue(route.page === 'product' ? route.id : null)
+  return <Store key={session.user?.id ?? 'guest'} session={session} catalogue={catalogue}
+    route={route} setRoute={setRoute} />
+}
+
+function Store({ session, catalogue, route, setRoute }) {
+  const { products, failed, retry } = catalogue
+  const ready = products && !failed && !session.loading
+  const shop = useShop(products ?? [], session, retry)
   const { setCartOpen } = shop
 
   useEffect(() => {
@@ -51,12 +66,12 @@ export default function App() {
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
-  }, [setCartOpen])
+  }, [setCartOpen, setRoute])
 
   useEffect(() => {
     const heading = document.querySelector('main h1')?.textContent
     document.title = heading && route.page !== 'home' ? heading + ' | Analog Tomorrow' : 'Analog Tomorrow'
-  }, [route.page, route.id, products, failed])
+  }, [route.page, route.id, products, ready])
 
   // Keep a shareable filtered catalogue without adding a history entry per keystroke.
   function updateFilters(filters) {
@@ -75,14 +90,14 @@ export default function App() {
       {products && shop.cartAdjusted && (
         <p className="wrap" role="status">Stock has changed. Please check the updated quantities in your cart.</p>
       )}
-      <main data-page={products && !failed ? [route.page, route.id].filter(Boolean).join('/') : undefined}>
+      <main data-page={ready ? [route.page, route.id].filter(Boolean).join('/') : undefined}>
         {failed ? (
           <div className="empty" role="alert">
             <h2>The catalogue is unavailable</h2>
             <p>We couldn't reach the shop. Please try again.</p>
             <button className="button" onClick={retry}>Try again</button>
           </div>
-        ) : products ? (
+        ) : ready ? (
           <Page route={route} shop={shop} updateFilters={updateFilters} />
         ) : <div className="empty" role="status">Loading the catalogue…</div>}
       </main>
