@@ -2,7 +2,7 @@
 
 *The future, as we remember it.*
 
-A retro electronics shop built with React, Material UI, JavaScript, HTML, CSS, Spring Boot, PostgreSQL and Firebase Authentication.
+A retro electronics shop built with React, Material UI, JavaScript, HTML, CSS, Spring Boot, PostgreSQL and Firebase Authentication. Read the [four-page project report](Analog-Tomorrow-Report.pdf).
 
 **Starting from the ZIP or a fresh clone?** Follow [Set up another machine](#set-up-another-machine) first. The local demo uses the Firebase Authentication emulator and needs no personal Firebase account. The first installation needs internet access.
 
